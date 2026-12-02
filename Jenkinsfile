@@ -34,7 +34,7 @@ node {
     stage('Verify Staging') {
         sh '''
             docker compose ps
-            curl --fail --retry 10 --retry-connrefused \
+            curl --fail --retry 10 --retry-connrefused --retry-all-errors --max-time 10 \
                 --retry-delay 2 -sS -o /dev/null \
                 http://172.16.0.10:8082/
         '''
@@ -70,7 +70,7 @@ node {
 
                     docker compose -f docker-compose.production.yml up -d --force-recreate todoapp1
 
-                    curl --fail --retry 15 --retry-connrefused \
+                    curl --fail --retry 15 --retry-connrefused --retry-all-errors --max-time 10 \
                         --retry-delay 2 -sS -o /dev/null \
                         http://127.0.0.1:8081/
 
@@ -100,7 +100,7 @@ node {
                         docker compose -f docker-compose.production.yml ps
 
                         for port in 8081 8082 8083; do
-                            curl --fail --retry 15 --retry-connrefused \
+                            curl --fail --retry 15 --retry-connrefused --retry-all-errors --max-time 10 \
                                 --retry-delay 2 -sS -o /dev/null \
                                 http://127.0.0.1:$port/
 
