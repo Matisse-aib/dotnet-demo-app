@@ -1,0 +1,27 @@
+services:
+  todoapp1:
+    image: dotnet-demo-app:production
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__TodoDb: "${TODO_DB_CONNECTION}"
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  todoapp2:
+    image: dotnet-demo-app:production
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__TodoDb: "${TODO_DB_CONNECTION}"
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "127.0.0.1:8082:8080"
+
+  todoapp3:
+    image: dotnet-demo-app:production
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__TodoDb: "${TODO_DB_CONNECTION}"
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "127.0.0.1:8083:8080"

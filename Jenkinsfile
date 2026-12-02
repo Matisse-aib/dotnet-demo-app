@@ -1,4 +1,3 @@
-
 node {
     stage('Checkout') {
         checkout scm
@@ -9,21 +8,28 @@ node {
     }
 
     stage('Test') {
-        sh '''
-            docker build -t dotnet-demo-tests -f TodoApp.Tests/Dockerfile .
-
-            docker run --rm \
-                --network todo_test_network \
-                -e ConnectionStrings__TodoDb="Server=todo_test_db;Port=3306;Database=todo_test_db;User=todo_usr;Password=letmeinplz;" \
-                dotnet-demo-tests
-        '''
+        try {
+            sh '''
+                docker compose -p todo-test-${BUILD_NUMBER} \
+                    -f docker-compose.test.yml up \
+                    --build \
+                    --abort-on-container-exit \
+                    --exit-code-from tests
+            '''
+        } finally {
+            sh '''
+                docker compose -p todo-test-${BUILD_NUMBER} \
+                    -f docker-compose.test.yml down \
+                    --volumes --remove-orphans
+            '''
+        }
     }
 
-    stage('Deploy') {
+    stage('Deploy Staging') {
         sh 'docker compose up -d'
     }
 
-    stage('Verify') {
+    stage('Verify Staging') {
         sh 'docker compose ps'
     }
 }
