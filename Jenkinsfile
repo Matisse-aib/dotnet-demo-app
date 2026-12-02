@@ -32,7 +32,12 @@ node {
     }
 
     stage('Verify Staging') {
-        sh 'docker compose ps'
+        sh '''
+            docker compose ps
+            curl --fail --retry 10 --retry-connrefused \
+                --retry-delay 2 -sS -o /dev/null \
+                http://172.16.0.10:8082/
+        '''
     }
 
     stage('Deploy Production') {
@@ -59,8 +64,20 @@ node {
                 scp "${SSH_OPTIONS[@]}" docker-compose.production.yml \
                     "$TARGET:/opt/todoapp/"
 
-                ssh "${SSH_OPTIONS[@]}" "$TARGET" \
-                    "cd /opt/todoapp && docker compose -f docker-compose.production.yml up -d"
+                ssh "${SSH_OPTIONS[@]}" "$TARGET" '
+                    set -e
+                    cd /opt/todoapp
+
+                    docker compose -f docker-compose.production.yml up -d --force-recreate todoapp1
+
+                    curl --fail --retry 15 --retry-connrefused \
+                        --retry-delay 2 -sS -o /dev/null \
+                        http://127.0.0.1:8081/
+
+                    echo "TodoApp 1 initialized successfully"
+
+                    docker compose -f docker-compose.production.yml up -d --force-recreate todoapp2 todoapp3
+                '
             '''
         }
     }
@@ -76,8 +93,20 @@ node {
                     -o BatchMode=yes \
                     -o StrictHostKeyChecking=yes \
                     -o UserKnownHostsFile=/opt/jenkins/known_hosts \
-                    "$SSH_USER@192.0.2.10" \
-                    "cd /opt/todoapp && docker compose -f docker-compose.production.yml ps"
+                    "$SSH_USER@192.0.2.10" '
+                        set -e
+                        cd /opt/todoapp
+
+                        docker compose -f docker-compose.production.yml ps
+
+                        for port in 8081 8082 8083; do
+                            curl --fail --retry 15 --retry-connrefused \
+                                --retry-delay 2 -sS -o /dev/null \
+                                http://127.0.0.1:$port/
+
+                            echo "Backend $port: HTTP verification successful"
+                        done
+                    '
             '''
         }
     }
